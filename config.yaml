@@ -1,0 +1,67 @@
+# Configuration for the ML-assisted fleet assignment study.
+# Paths are relative to the project folder.
+
+carrier: DL                 # BTS reporting carrier code (Delta Air Lines)
+hub: ATL
+
+periods:
+  train_start: 2023-01-01
+  train_end: 2023-12-31     # inclusive
+  valid_end: 2024-03-31     # validation months follow train_end
+  test_week_start: 2024-05-06   # a Monday; the test week runs 7 days
+
+route_selection:
+  n_routes: 25              # number of spoke routes to keep (largest by flights)
+  min_types_per_route: 2    # route must be flown by at least this many types in training
+  min_flights_per_type: 30  # a type counts as "flying" a route above this many flights
+
+# Map aircraft descriptions (FAA registry model, BTS aircraft-type lookup) to OpenAP codes.
+# Regex patterns are matched case-insensitively against "MANUFACTURER MODEL".
+aircraft_map:
+  a319: "A319-1|Industrie A319$"
+  a320: "A320-2[0-9]{2}$|A320-100/200"
+  a21n: "A321-2[0-9]{2}NX|A321-271N|A321-200n"
+  a321: "A321-2[0-9]{2}$|A321Neoxlr"
+  b738: "737-8[0-9A-Z]{2}$|737-800$"
+  b739: "737-9[0-9A-Z]{2}ER$|737-900ER"
+  b752: "757-2[0-9A-Z]{2}$|757-200$"
+fleet_types: [a319, a320, a321, a21n, b738, b739, b752]
+
+# Seats per type: "auto" takes the carrier's average from T-100 (SEATS / DEPARTURES_PERFORMED).
+seats: auto
+min_turn_minutes: {a319: 35, a320: 35, a321: 40, a21n: 40, b738: 40, b739: 40, b752: 45}
+
+physics:
+  kg_per_gallon: 3.04       # Jet A at 0.803 kg/L
+  co2_per_kg_fuel: 3.16     # ICAO
+  pax_mass_kg: 100          # passenger plus baggage
+  reserve_minutes: 45
+
+economics:
+  fuel_price_usd_per_gallon: null   # null = take the carrier's average from Form 41 P-12(a)
+  recapture_rate: 0.15
+  demand_cv: 0.30
+  uncensored_lf_max: 0.85
+  service_level_theta: 0.03         # cap on net spilled passengers / total demand
+
+optimization:
+  solver: appsi_highs       # or gurobi_persistent / gurobi
+  grid_points: 40           # AUGMECON2 grid intervals
+  eps: 0.001
+  time_limit_s: 300
+  count_time_utc_hour: 8    # 08:00 UTC = 03:00-04:00 US Eastern
+
+ml:
+  targets: [taxi_out, air_time, taxi_in]
+  n_rolling_folds: 3        # last N months before the test week are tested one by one
+  quantiles: [0.1, 0.9]
+  random_state: 42
+
+weather:
+  era5_pressure_hpa: 300
+  era5_grid_deg: 0.5
+  era5_hours: [0, 3, 6, 9, 12, 15, 18, 21]
+  era5_area: [50, -125, 24, -66]    # N, W, S, E
+
+data_dir: data
+out_dir: outputs
