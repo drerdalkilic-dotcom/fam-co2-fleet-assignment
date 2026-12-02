@@ -1,0 +1,6 @@
+Bu klasörü GitHub'a yüklemek için:
+1. github.com > New repository > ad: fam-co2-fleet-assignment > Public > Create.
+2. "uploading an existing file" bağlantısına tıklayın, bu klasörün İÇİNDEKİ her şeyi sürükleyip bırakın, Commit.
+4. (İsteğe bağlı DOI) zenodo.org > GitHub ile giriş > depoyu açın > GitHub'da Release oluşturun; Zenodo DOI verir.
+5. Bu YUKLEME.txt dosyasını depodan silebilirsiniz.
+Ham veriler (data/) boyut nedeniyle dahil değil; README'deki kaynaklardan indirilir.
