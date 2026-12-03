@@ -100,5 +100,7 @@ for period, weeks in (("spring", SPRING), ("summer", SUMMER), ("summer_ex0715", 
             rows += tests(r5, period, v + "_r5", sc, DECOMP)
 OUT.mkdir(parents=True, exist_ok=True)
 T = pd.DataFrame(rows)
+for c in T.columns[10:]:
+    T[c] = T[c].astype("Int64")   # weekly values, integers; empty where a week is not in the period
 T.to_csv(OUT / "week_level_tests_all.csv", index=False)
 print(len(T), "rows")
