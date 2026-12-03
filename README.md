@@ -64,18 +64,19 @@ python revision4.py week 2024-04-01 [noown]    # medians for counterfactual legs
                                                # fleet caps from the previous week, spill scoring sensitivity
 python revision4_summary.py                    # week-level tests for the revision4 runs
 python summer_build.py <folder>                # add June-August 2024 (on-time zips, ASOS, Open-Meteo winds)
-python revision5.py week 2024-06-03 [variant]  # S1 -> S1m -> S1.5u -> S1.5 -> S2 decomposition, block-hour caps,
+python revision5.py week 2024-06-03 [variant]  # S1 -> S1m -> S1.5u -> S1.5 -> S2 decomposition, seasonal medians S1.5s, block-hour caps,
                                                # variants: base, noown, demcal, noown_demcal
 python revision3.py knee 2024-07-29 base       # Pareto front and knee for a summer week
 python spill_check.py                          # demand and spill model against T-100 load factors
 python engine_check.py                         # 757-200 calibration factor with OpenAP's PW2037 engine
+python type_differential.py                     # type-specific deviations from route-type medians, by season and thunderstorm days
 python knee_summary.py                         # summer knee and emission-minimizing points vs S2
 python tables_final.py                         # every week-level test in the paper, one fixed seed
-python gen_tables.py; python gen_supp.py       # markdown for Tables 5-6 and Supplementary Tables S1-S13
+python gen_tables.py; python gen_supp.py; python gen_supp2.py   # markdown for Tables 5-6 and Supplementary Tables S1-S17
 python figs_r8.py fig1 | fig3                  # Figures 1 and 3
 ```
 
-Run `revision2.py week`, `revision4.py week` and `revision5.py week` for each spring test week (2024-04-01 to 2024-05-20) and `revision5.py week` for each summer test week (2024-06-03 to 2024-08-19), every 7 days. `tables_final.py` then computes every interval in the paper and the Supplementary Material from the same 10,000 week-block resamples (fixed seed) and writes `week_level_tests_all.csv`.
+Block-hour caps and seasonal medians are stored in separate files per week: `OUTSUFFIX=_caps python revision5.py week <w> base` (with caps) and `SKIPCAP=1 OUTSUFFIX=_seas2 python revision5.py week <w> base|demcal` (seasonal medians); `tables_final.py` merges them and checks that strategies present in both agree. Run `revision2.py week`, `revision4.py week` and `revision5.py week` for each spring test week (2024-04-01 to 2024-05-20) and `revision5.py week` for each summer test week (2024-06-03 to 2024-08-19), every 7 days. `tables_final.py` then computes every interval in the paper and the Supplementary Material from the same 10,000 week-block resamples (fixed seed) and writes `week_level_tests_all.csv`.
 
 ## 4. Where each table comes from
 
@@ -85,7 +86,7 @@ Run `revision2.py week`, `revision4.py week` and `revision5.py week` for each sp
 | Figure 1, SHAP | `shap_importance_air_time.csv` (figures are rebuilt by `figs_r8.py`) |
 | Table 3, calibration factors | `table2_calibration.csv` |
 | Table 4, results by strategy | `scores_by_week.csv` |
-| Tables 5 and 6, Supplementary Tables S1-S11 (all week-level tests, weekly values) | `week_level_tests_all.csv` |
+| Tables 5 and 6, Supplementary Tables S1-S11 and S14-S16 (all week-level tests, weekly values) | `week_level_tests_all.csv` |
 | Section 5.2, share of legs keeping the type that flew | `type_match_share.csv` |
 | Section 5.5 and Supplementary Table S13, demand model against T-100 | `spill_check_summary.csv` |
 | Section 5.6, spill scoring sensitivity and knee without ownership | `spill_scoring_sensitivity.csv`, `knee_noown_2024-05-06.csv` |
@@ -93,6 +94,7 @@ Run `revision2.py week`, `revision4.py week` and `revision5.py week` for each sp
 | Supplementary Table S12 and Figure 2, within-route wind slopes | `within_route_wind.csv` |
 | Figure 3 and Table 8, Pareto front and abatement cost | `pareto_front.csv`, `table4_mac.csv`, `strategies_by_week.csv` |
 | Bi-objective runs, summer weeks | `knee_summer.csv` |
+| Section 6.1 and Supplementary Table S17, type-specific deviations | `type_differential.csv` |
 | Table 9, sensitivity | `table5_sensitivity.csv`, `table5b_robustness_p90.csv` |
 
 Older files (`week_level_tests.csv`, `week_level_tests_variants.csv`, `week_level_tests_r4.csv`) are kept for reference; the paper's intervals all come from `week_level_tests_all.csv`.

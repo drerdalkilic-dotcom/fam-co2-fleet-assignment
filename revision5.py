@@ -9,6 +9,11 @@
     S1.5   calibrated OpenAP on route-type median durations                (calibration alpha)
 * Block-hour caps: every type limited to 110% of the scheduled block hours it actually flew in the week
   (in addition to the aircraft-count caps), for S1, S1.5 and S2.
+* Seasonal median (S1.5s): the long-run route-type medians of S1.5 shifted, phase by phase, by the median
+  deviation of flights in the same calendar months one year earlier (April-May 2023 for spring test weeks,
+  June-August 2023 for summer test weeks) from their long-run route-type median. The shift is estimated for
+  the route and type where that type flew the route at least 30 times in the window, and for the route
+  otherwise. S2 vs S1.5s separates condition-specific predictions from a seasonal shift in durations.
 * Every assignment is scored with observed durations where the assigned type flew, and with either the
   prediction model ("asym") or route-type medians ("asym_med") for all other types.
 """
@@ -33,6 +38,32 @@ OUT = ROOT / "outputs" / "revision5"
 DEMCAL = 1.157
 
 
+MIN_N = 30
+
+
+def seasonal(S, legs, pairs, s15, s0, s1):
+    f, cfg = S["f"], S["cfg"]
+    T = cfg["ml"]["targets"]
+    d = pd.to_datetime(f.FlightDate)
+    long = f[(d >= pd.Timestamp(cfg["periods"]["train_start"])) & (d <= pd.Timestamp(cfg["periods"]["valid_end"]))]
+    lm = long.groupby(["Origin", "Dest", "ac"])[T].median()
+    h = f[(d >= s0) & (d < s1)].join(lm, on=["Origin", "Dest", "ac"], rsuffix="_lm")
+    for t in T:
+        h[t] = h[t] - h[t + "_lm"]
+    rt = h.groupby(["Origin", "Dest", "ac"])[T].median()
+    n = h.groupby(["Origin", "Dest", "ac"]).size()
+    rt = rt[n.reindex(rt.index) >= MIN_N]
+    r = h.groupby(["Origin", "Dest"])[T].median()
+    x = s15.reset_index().join(legs.set_index("leg")[["Origin", "Dest", "distance"]], on="leg")
+    sh_rt = x[["Origin", "Dest", "ac"]].join(rt, on=["Origin", "Dest", "ac"])
+    sh_r = x[["Origin", "Dest"]].join(r, on=["Origin", "Dest"])
+    for t in T:
+        x[t] = (x[t] + sh_rt[t].fillna(sh_r[t]).fillna(0)).clip(lower=0)
+    x["seats"] = x.ac.map(cfg["seats"])
+    x["fuel_kg"] = S["fm"].fuel(x).values
+    return x.set_index(["leg", "ac"])[T + ["load_factor", "fuel_kg"]]
+
+
 def week(w, variant="base"):
     OUT.mkdir(parents=True, exist_ok=True)
     S = R.setup(run.load_cfg(ROOT / "config.yaml"), w)
@@ -47,6 +78,10 @@ def week(w, variant="base"):
     D = {"plan": run.plan_durations(S["f"], *args, q=0.5), "asym": run.realized_durations(*args),
          "s15": R2.medians(S["f"], legs, pairs, S["fm"], S["lfmap"], cfg, pd.Timestamp(cfg["periods"]["train_start"]),
                            pd.Timestamp(cfg["periods"]["valid_end"]) + pd.Timedelta(days=1))}
+    t0 = pd.Timestamp(w)
+    s0, s1 = ((pd.Timestamp("2023-06-01"), pd.Timestamp("2023-09-01")) if t0.month >= 6
+              else (pd.Timestamp("2023-04-01"), pd.Timestamp("2023-06-01")))
+    D["s15s"] = seasonal(S, legs, pairs, D["s15"], s0, s1)
     am = D["s15"].copy()
     flown = pd.MultiIndex.from_arrays([legs.leg, legs.ac], names=["leg", "ac"])
     cols = T + ["load_factor", "fuel_kg"]
@@ -71,7 +106,7 @@ def week(w, variant="base"):
     solve = R.solver(S)
     A = {"Actual": dict(zip(legs.leg, legs.ac)), "S1": solve(C["static"])["assign"],
          "S1m": solve(C["s1m"])["assign"], "S1.5u": solve(C["s15u"])["assign"],
-         "S1.5": solve(C["s15"])["assign"], "S2": solve(C["plan"])["assign"]}
+         "S1.5": solve(C["s15"])["assign"], "S1.5s": solve(C["s15s"])["assign"], "S2": solve(C["plan"])["assign"]}
     # block-hour caps
     sb = C["plan"].sched_block
     act_h = pd.Series({k: sum(sb.get((l, k), 0) for l, kk in A["Actual"].items() if kk == k) / 60 for k in S["tau"]})
@@ -98,13 +133,13 @@ def week(w, variant="base"):
     sym = R.symmetric_durations(*args)
     real = legs[["leg", "ac"] + T].set_index(["leg", "ac"])
     acc = {}
-    for name, d in (("pred", sym), ("median", D["s15"])):
+    for name, d in (("pred", sym), ("median", D["s15"]), ("median_season", D["s15s"])):
         j = real.join(d[T], rsuffix="_p", how="inner")
         acc[name] = {t: float(((j[t] - j[t + "_p"]) ** 2).mean() ** 0.5) for t in T}
         acc[name + "_n"] = len(j)
     res = dict(week=w, variant=variant, n_legs=len(legs), scores=scores, mix=mix, match=match, act_hours=act_h.to_dict(),
                acc=acc)
-    pickle.dump(res, open(OUT / f"week_{w}_{variant}.pkl", "wb"))
+    pickle.dump(res, open(OUT / f"week_{w}_{variant}{os.environ.get('OUTSUFFIX', '')}.pkl", "wb"))
     print("done", w, variant, {n: round(v["co2_t"]) for n, v in scores["asym"].items()}, flush=True)
 
 
