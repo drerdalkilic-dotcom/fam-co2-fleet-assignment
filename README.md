@@ -59,9 +59,13 @@ python revision2.py week 2024-04-01 noown      # same, tau without ownership cos
 python revision2.py week 2024-04-01 noown_lag  # same, planning inputs lagged three months
 python revision2.py sens 2024-05-06            # fleet-cap and ownership-cost sensitivity
 python table1_extra.py                         # route x type median baseline, within-group R2
+python revision3.py knee 2024-05-06 noown      # Pareto front and knee with tau without ownership
+python revision4.py week 2024-04-01 [noown]    # medians for counterfactual legs, type-match shares,
+                                               # fleet caps from the previous week, spill scoring sensitivity
+python revision4_summary.py                    # week-level tests for the revision4 runs
 ```
 
-Run `revision2.py week` for each of the eight test weeks (2024-04-01 to 2024-05-20, every 7 days).
+Run `revision2.py week` and `revision4.py week` for each of the eight test weeks (2024-04-01 to 2024-05-20, every 7 days).
 
 ## 4. Where each table comes from
 
@@ -71,8 +75,11 @@ Run `revision2.py week` for each of the eight test weeks (2024-04-01 to 2024-05-
 | Figure 1, SHAP | `shap_importance_air_time.csv` (figures are rebuilt by `run.py`) |
 | Table 3, calibration factors | `table2_calibration.csv` |
 | Table 4, results by strategy | `scores_by_week.csv` |
-| Tables 5–6, week-level tests | `week_level_tests.csv` |
-| Table 7, cost definition and information timing | `week_level_tests_variants.csv`, `scores_by_week_noown.csv`, `scores_by_week_noown_lag.csv` |
+| Table 5 and Table A3, week-level tests | `week_level_tests.csv` |
+| Table 6 and Table A3, cost definition and information timing | `week_level_tests_variants.csv`, `scores_by_week_noown.csv`, `scores_by_week_noown_lag.csv` |
+| Table 7, medians for counterfactual legs and fleet caps from the previous week | `week_level_tests_r4.csv` |
+| Section 5.2, share of legs keeping the type that flew | `type_match_share.csv` |
+| Section 5.6, spill scoring sensitivity and knee without ownership | `spill_scoring_sensitivity.csv`, `knee_noown_2024-05-06.csv` |
 | Table A1, type mix | `type_mix.csv` |
 | Table A2 and Figure 2, within-route wind slopes | `within_route_wind.csv` |
 | Figure 3 and Table 8, Pareto front and abatement cost | `pareto_front.csv`, `table4_mac.csv`, `strategies_by_week.csv` |
